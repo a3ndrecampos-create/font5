@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1 Racing - Pro Edition FULL RESTORED</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+/* ================= CSS BASE ================= */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 100vw; height: 100vh; overflow: hidden; font-family: 'Orbitron', sans-serif; background: #0a0a0a; display: flex; flex-direction: column; }
+#game-container { position: relative; flex-grow: 1; background: #1b5e20; overflow: hidden; border-bottom: 4px solid #333; }
+#bg-theme { position: absolute; top: 0; left: 0; width: 200%; height: 100%; background-image: url('assets/Theme1.png'); background-size: 50% 100%; background-repeat: repeat-x; z-index: 1; }
+.track-moving #bg-theme { animation: moverCenario 0.5s linear infinite; }
+@keyframes moverCenario { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* UI HEADER */
+#ui-header { position: absolute; top: 65px; left: 50%; transform: translateX(-50%); width: 90%; display: flex; flex-direction: column; gap: 10px; z-index: 100; }
+#telemetry-panel { width: 100%; height: 50px; background: rgba(0,0,0,0.85); border: 1px solid #444; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 5px 15px; }
+.telemetry-lane { position: relative; width: 100%; height: 14px; background: rgba(255,255,255,0.05); border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); }
+.mini-car { position: absolute; width: 35px; height: 18px; top: -3px; background-size: contain; background-repeat: no-repeat; z-index: 2; transition: left 0.1s linear; }
+
+#ranking-panel { width: 100%; height: 120px; background: rgba(0,0,0,0.95); border: 1px solid rgba(255,215,0,0.4); border-radius: 12px; padding: 10px 20px; display: flex; align-items: center; gap: 20px; }
+#ranking-panel h2 { font-size: 13px; font-weight: 900; color: gold; border-right: 2px solid #444; padding-right: 20px; text-transform: uppercase; text-align: center; line-height: 1.2; }
+#ranking-list { display: flex; flex-direction: column; justify-content: space-around; height: 100%; list-style: none; flex-grow: 1; }
+.rank-item { display: flex; justify-content: space-between; align-items: center; padding: 2px 10px; background: rgba(255,255,255,0.02); border-radius: 4px; }
+.rank-pos { color: gold; font-weight: 900; font-size: 11px; margin-right: 15px; min-width: 30px; }
+.rank-name { color: #fff; font-size: 11px; font-weight: 700; text-transform: uppercase; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-wins { color: gold; font-size: 12px; font-weight: 900; margin-left: 15px; }
+
+/* CARROS */
+.car { position: absolute; left: 20px; width: 280px; height: 140px; background-size: contain; background-repeat: no-repeat; background-position: center; z-index: 10; opacity: 0; }
+#car1 { bottom: 180px; } #car2 { bottom: 40px; transform: scale(1.05); }
+.nitro-fire { position: absolute; left: -110px; top: 40px; width: 120px; height: 40px; filter: blur(6px); display: none; z-index: 9; border-radius: 50%; animation: flicker 0.1s infinite; }
+@keyframes flicker { 0% { opacity: 0.8; transform: scaleY(1); } 100% { opacity: 1; transform: scaleY(1.3); } }
+.fire-boost { background: linear-gradient(to right, transparent, #00f2ff, white); box-shadow: 0 0 20px #00f2ff; }
+.fire-normal { background: linear-gradient(to right, transparent, #ff6a00, #ff0000); box-shadow: 0 0 20px #ff6a00; }
+.fire-super { background: linear-gradient(to right, transparent, #ff00ff, white); height: 60px; top: 30px; box-shadow: 0 0 30px #ff00ff; }
+
+.player-info { position: absolute; top: -35px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; width: 220px; }
+.name-container { display: flex; align-items: center; border: 1px solid #666; border-radius: 4px; background: #000; box-shadow: 0 4px 10px rgba(0,0,0,0.6); }
+.win-badge { color: #fbff00; font-weight: 900; font-size: 16px; padding: 2px 10px; border-right: 1px solid #444; min-width: 35px; text-align: center; }
+.car-name { color: #fff; padding: 2px 14px; font-size: 12px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.nitro-container { display: flex; gap: 5px; }
+.nitro-bar { width: 35px; height: 10px; background: #00f2ff; border: 1px solid #000; box-shadow: 0 0 12px #00f2ff; border-radius: 2px; }
+.nitro-used { background: #333 !important; box-shadow: none !important; opacity: 0.5; }
+
+/* FOOTER */
+#footer-controls { width: 100%; height: 260px; background: #111; border-top: 4px solid #333; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 15px; gap: 10px; z-index: 1000; position: relative; }
+#list-items { display: flex; gap: 15px; margin-top: 5px; width: 98%; justify-content: flex-start; min-height: 110px; flex-wrap: nowrap; overflow-x: auto; padding: 10px; scrollbar-width: none; }
+.next-player-card { background: #222; border: 1px solid #444; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; width: 110px; flex-shrink: 0; }
+.next-player-car { width: 100px; height: 50px; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.next-player-name { font-size: 10px; color: #fff; margin-top: 5px; text-align: center; overflow: hidden; white-space: nowrap; width: 100%; font-weight: bold; }
+
+/* PANEL ESTILOS */
+.overlay-panel { position: absolute; bottom: 310px; left: 50%; transform: translateX(-50%); width: 95%; max-width: 480px; background: #1a1a1a; border: 3px solid gold; border-radius: 12px; padding: 15px; z-index: 10000; color: white; display: none; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+.panel-box { background: #262626; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #444; }
+.row { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; width: 100%; }
+.row label { font-size: 10px; width: 120px; color: gold; font-weight: 700; }
+.row select, .row input { flex: 1; padding: 8px; background: #000; color: #fff; border: 1px solid #555; font-size: 11px; border-radius: 4px; font-family: 'Orbitron'; }
+.row button { padding: 8px 12px; background: #2ecc71; border: none; color: white; font-weight: 900; cursor: pointer; border-radius: 4px; }
+.btn-aux { padding: 10px; cursor: pointer; color: #fff; border: none; border-radius: 6px; font-weight: 700; font-family: 'Orbitron'; font-size: 10px; text-transform: uppercase; transition: 0.2s; }
+
+#connection-status { width: 40%; height: 35px; background: rgba(0,0,0,0.5); border: 1px solid #333; border-radius: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+#led-tik { width: 10px; height: 10px; border-radius: 50%; background: #555; }
+.led-on { background: #2ecc71; box-shadow: 0 0 10px #2ecc71; }
+</style>
+</head>
+
+<body onclick="unlockAudio()">
+<audio id="som-contagem" src="assets/go.ogg" preload="auto"></audio>
+<audio id="som-corrida" src="assets/corrida1.ogg" preload="auto"></audio>
+
+<div id="game-container">
+    <div id="bg-theme"></div>
+    <div id="winner-overlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 5000; color: white; text-align: center;">
+        <div style="font-size: 60px; color: gold; font-weight: 900;">VENCEDOR</div>
+        <div id="winner-name-display" style="font-size: 30px; margin: 10px 0;">PILOTO</div>
+        <div id="winner-car-display" style="width: 400px; height: 200px; background-size: contain; background-repeat: no-repeat; background-position: center;"></div>
+    </div>
+    <div id="countdown" style="position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); font-size: 160px; font-weight: 900; color: white; z-index: 1000; display: none; pointer-events: none;">3</div>
+    
+    <div id="ui-header">
+        <div id="telemetry-panel">
+            <div class="telemetry-lane"><div id="mini-1" class="mini-car"></div></div>
+            <div class="telemetry-lane"><div id="mini-2" class="mini-car"></div></div>
+        </div>
+        <div id="ranking-panel">
+            <h2 id="txt-leaderboard">Leader<br>board</h2>
+            <ul id="ranking-list"></ul>
+        </div>
+    </div>
+
+    <div id="car1" class="car">
+        <div id="fire1" class="nitro-fire"></div>
+        <div class="player-info">
+            <div class="name-container"><div id="win-count1" class="win-badge">0</div><div id="name1" class="car-name">...</div></div>
+            <div class="nitro-container" id="nitro1"><div class="nitro-bar"></div><div class="nitro-bar"></div><div class="nitro-bar"></div></div>
+        </div>
+    </div>
+    <div id="car2" class="car">
+        <div id="fire2" class="nitro-fire"></div>
+        <div class="player-info">
+            <div class="name-container"><div id="win-count2" class="win-badge">0</div><div id="name2" class="car-name">...</div></div>
+            <div class="nitro-container" id="nitro2"><div class="nitro-bar"></div><div class="nitro-bar"></div><div class="nitro-bar"></div></div>
+        </div>
+    </div>
+</div>
+
+<div id="footer-controls">
+    <div id="list-items"></div> 
+    <div id="connection-status">
+        <div class="status-led" id="led-tik"></div>
+        <span id="status-text" style="font-size:10px; color:#888; font-weight:700;">OFFLINE</span>
+    </div>
+    <div class="button-group" style="display: flex; gap: 10px;">
+        <button class="btn-aux" style="background:#d35400;" onclick="togglePanel('panel-streamer')">Streamer</button>
+        <button class="btn-aux" style="background:#2980b9;" onclick="togglePanel('panel-events-setup')">Eventos</button>
+        <button class="btn-aux" style="background:#8e44ad;" onclick="changeTheme()">Tema</button>
+    </div>
+</div>
+
+<div id="panel-events-setup" class="overlay-panel">
+    <div style="display:flex; justify-content:space-between; margin-bottom:10px; align-items:center;">
+        <h3>CONFIGURAÇÃO DE EVENTOS</h3><button onclick="togglePanel('panel-events-setup')" style="background:red; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">X</button>
+    </div>
+    <div class="panel-box">
+        <div style="color:gold; font-size:10px; margin-bottom:8px; font-weight:900;">MAPEAR PALAVRA OU PRESENTE</div>
+        <div class="row">
+            <input type="text" id="gift-input" placeholder="Ex: Rosa ou !f1">
+            <select id="sel-gift-action"></select>
+            <button onclick="addEntry()">+</button>
+        </div>
+        <div id="active-list" style="max-height: 150px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<div id="panel-streamer" class="overlay-panel" style="width: 520px; padding: 8px;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px; align-items:center;">
+        <h3 style="font-size: 10px; color: gold;">STREAMER HUB</h3>
+        <button onclick="togglePanel('panel-streamer')" style="background:red; color:white; border:none; padding:2px 6px; border-radius:3px; cursor:pointer;">X</button>
+    </div>
+    <div style="display: flex; gap: 6px;">
+        <div class="panel-box" style="flex: 1.2; padding: 6px; display: flex; flex-direction: column; gap: 4px;">
+            <input type="text" id="streamer-name-field" placeholder="Nick" style="height:22px; font-size: 9px;">
+            <div style="display: flex; gap: 2px;">
+                <select id="streamer-car-select" style="height:22px; font-size: 9px; flex: 1;">
+                    <option value="g">G</option><option value="h">H</option><option value="j">J</option><option value="k">K</option><option value="l">L</option>
+                </select>
+                <button onclick="streamerSpawn()" style="height:22px; background: #27ae60;">+</button>
+            </div>
+        </div>
+        <div class="panel-box" style="flex: 1; padding: 6px; border-top: 2px solid #2980b9;">
+            <div id="p1-label" style="font-size:9px; color:#2980b9; font-weight: 900; margin-bottom: 4px;">P1: Vazio</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:2px;">
+                <button onclick="acaoStreamer('BOOST', 0)" style="font-size:8px; padding: 4px 0;">BST</button>
+                <button onclick="acaoStreamer('NITRO', 0)" style="font-size:8px; padding: 4px 0;">NTR</button>
+                <button onclick="acaoStreamer('SUPER', 0)" style="font-size:8px; padding: 4px 0; grid-column: span 2;">SUPER</button>
+            </div>
+        </div>
+        <div class="panel-box" style="flex: 1; padding: 6px; border-top: 2px solid #c0392b;">
+            <div id="p2-label" style="font-size:9px; color:#c0392b; font-weight: 900; margin-bottom: 4px;">P2: Vazio</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:2px;">
+                <button onclick="acaoStreamer('BOOST', 1)" style="font-size:8px; padding: 4px 0;">BST</button>
+                <button onclick="acaoStreamer('NITRO', 1)" style="font-size:8px; padding: 4px 0;">NTR</button>
+                <button onclick="acaoStreamer('SUPER', 1)" style="font-size:8px; padding: 4px 0; grid-column: span 2;">SUPER</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let drivers = [], wins = {}, running = false, startingSequenceActive = false, loop;
+let giftMappings = JSON.parse(localStorage.getItem('f1_tik_map')) || {};
+let pos1 = 20, pos2 = 20, boost1 = 1, boost2 = 1, audioUnlocked = false;
+let currentTheme = parseInt(localStorage.getItem('f1_theme_save')) || 1;
+
+const actionOpts = [
+    {v:"", t: "Nenhum"}, {v:"SPAWN_RANDOM", t: "Spawn Aleatório"}, 
+    {v:"SPAWN_G", t: "Carro G"}, {v:"SPAWN_H", t: "Carro H"}, {v:"SPAWN_J", t: "Carro J"}, {v:"SPAWN_K", t: "Carro K"}, {v:"SPAWN_L", t: "Carro L"},
+    {v:"BOOST", t: "Boost"}, {v:"NITRO", t: "Nitro"}, {v:"SUPER", t: "Super Nitro"}
+];
+
+function changeTheme() {
+    currentTheme++; if (currentTheme > 3) currentTheme = 1;
+    document.getElementById('bg-theme').style.backgroundImage = `url('assets/Theme${currentTheme}.png')`;
+    localStorage.setItem('f1_theme_save', currentTheme);
+}
+
+function resetCarsPos() {
+    running = false; boost1 = 1; boost2 = 1; pos1 = 20; pos2 = 20;
+    const c1 = document.getElementById("car1"), c2 = document.getElementById("car2");
+    if(!c1) return;
+    c1.style.transition = "none"; c2.style.transition = "none";
+    c1.style.left = "20px"; c2.style.left = "20px";
+    if(drivers[0]) c1.style.backgroundImage = `url('assets/${drivers[0].carModel}1.png')`;
+    if(drivers[1]) c2.style.backgroundImage = `url('assets/${drivers[1].carModel}1.png')`;
+    document.getElementById("mini-1").style.left = "0%"; document.getElementById("mini-2").style.left = "0%";
+    document.querySelectorAll('.nitro-bar').forEach(b => b.classList.remove('nitro-used'));
+}
+
+function buildGrid() {
+    if(!running) resetCarsPos();
+    for(let i=1; i<=2; i++) {
+        const cDiv = document.getElementById(`car${i}`), nDiv = document.getElementById(`name${i}`), wBadge = document.getElementById(`win-count${i}`), mini = document.getElementById(`mini-${i}`);
+        if(drivers[i-1]) {
+            cDiv.style.opacity = "1"; nDiv.textContent = drivers[i-1].name; wBadge.textContent = wins[drivers[i-1].name] || 0;
+            cDiv.style.backgroundImage = `url('assets/${drivers[i-1].carModel}1.png')`; mini.style.backgroundImage = `url('assets/${drivers[i-1].carModel}1.png')`;
+        } else { cDiv.style.opacity = "0"; nDiv.textContent = "..."; }
+    }
+    const list = document.getElementById("list-items"); list.innerHTML = "";
+    drivers.slice(2, 17).forEach(d => { 
+        list.innerHTML += `<div class="next-player-card"><div class="next-player-car" style="background-image: url('assets/${d.carModel}1.png')"></div><div class="next-player-name">${d.name}</div></div>`; 
+    });
+    updateRankingUI(); atualizarNomesNoPainel();
+    const isCelebrating = document.getElementById("winner-overlay").style.display === "flex";
+    if(drivers.length >= 2 && !running && !startingSequenceActive && !isCelebrating) startSequence();
+}
+
+function startSequence() {
+    startingSequenceActive = true; resetCarsPos();
+    document.getElementById("countdown").style.display = "block";
+    let c = 3;
+    const step = () => {
+        document.getElementById("countdown").textContent = c > 0 ? c : "GO!";
+        if(c === 3) document.getElementById("som-contagem").play().catch(()=>{});
+        if(c === 0) {
+            const s2 = document.getElementById("som-corrida");
+            s2.currentTime = 0; s2.play().catch(()=>{});
+            document.getElementById("game-container").classList.add("track-moving");
+            if(drivers[0]) document.getElementById("car1").style.backgroundImage = `url('assets/${drivers[0].carModel}2.png')`;
+            if(drivers[1]) document.getElementById("car2").style.backgroundImage = `url('assets/${drivers[1].carModel}2.png')`;
+            setTimeout(() => { document.getElementById("countdown").style.display="none"; running=true; startingSequenceActive = false; loop=setInterval(gameLoop, 30); }, 800);
+        } else { c--; setTimeout(step, 1000); }
+    };
+    step();
+}
+
+function gameLoop() {
+    pos1 += (Math.random() * 0.6 + 0.5) * boost1; 
+    pos2 += (Math.random() * 0.6 + 0.5) * boost2;
+    document.getElementById("car1").style.left = pos1 + "px"; 
+    document.getElementById("car2").style.left = pos2 + "px";
+    const lim = window.innerWidth - 280;
+    document.getElementById("mini-1").style.left = Math.min((pos1/lim)*95, 95) + "%"; 
+    document.getElementById("mini-2").style.left = Math.min((pos2/lim)*95, 95) + "%";
+    if(pos1 >= lim || pos2 >= lim) { 
+        clearInterval(loop); running = false; 
+        const s2 = document.getElementById("som-corrida"); s2.pause(); s2.currentTime = 0;
+        document.getElementById("game-container").classList.remove("track-moving"); 
+        const winIdx = pos1 > pos2 ? 0 : 1;
+        wins[drivers[winIdx].name] = (wins[drivers[winIdx].name] || 0) + 1;
+        document.getElementById("winner-overlay").style.display = "flex";
+        document.getElementById("winner-name-display").textContent = drivers[winIdx].name;
+        document.getElementById("winner-car-display").style.backgroundImage = `url('assets/${drivers[winIdx].carModel}1.png')`;
+        setTimeout(() => { document.getElementById("winner-overlay").style.display = "none"; drivers.splice(winIdx === 0 ? 1 : 0, 1); buildGrid(); }, 4000); 
+    }
+}
+
+function trigger(action, user, isGift = false) {
+    if(!action || !user) return;
+    if(action.startsWith('SPAWN')) {
+        let modelPart = action.split('_')[1] || "RANDOM";
+        let finalModel = (modelPart === 'RANDOM') ? ["j", "g", "h", "k", "l"][Math.floor(Math.random()*5)] : modelPart.toLowerCase();
+        const ja = drivers.findIndex(d => d.name === user);
+        if(ja !== -1){ if(ja <= 1) return; drivers.splice(ja, 1); }
+        const novo = { name: user, carModel: finalModel };
+        if(drivers.length <= 2) drivers.push(novo);
+        else { if(isGift) drivers.splice(2, 0, novo); else drivers.push(novo); }
+        buildGrid();
+    } else if(running) {
+        let p = (drivers[0]?.name === user) ? 1 : (drivers[1]?.name === user ? 2 : null);
+        if(p) { 
+            if(action === 'BOOST') applyPower(p, 1.5, 1200, 'boost'); 
+            if(action === 'NITRO') useNitro(p, 'normal'); 
+            if(action === 'SUPER') useNitro(p, 'super'); 
+        }
+    }
+}
+
+function applyPower(p, pow, t, type) { if(p === 1) boost1 = pow; else boost2 = pow; const fire = document.getElementById(`fire${p}`); fire.className = `nitro-fire fire-${type}`; fire.style.display = "block"; setTimeout(() => { if(p === 1) boost1 = 1; else boost2 = 1; fire.style.display = "none"; }, t); }
+function useNitro(p, type) { const bars = document.querySelectorAll(`#nitro${p} .nitro-bar:not(.nitro-used)`); if (type === 'normal' && bars.length > 0) { bars[0].classList.add('nitro-used'); applyPower(p, 2.5, 3000, 'normal'); } else if (type === 'super' && bars.length === 3) { bars.forEach(b => b.classList.add('nitro-used')); applyPower(p, 4.2, 5000, 'super'); } }
+
+// --- CONEXÃO TIKFINITY ---
+function connectTikFinity() {
+    const socket = new WebSocket('ws://localhost:21213/');
+    socket.onopen = () => { document.getElementById('led-tik').className="status-led led-on"; document.getElementById('status-text').textContent="CONECTADO"; };
+    socket.onmessage = (e) => {
+        const res = JSON.parse(e.data); if(!res.data) return;
+        const u = res.data.nickname || res.nickname;
+        const ev = res.event.toLowerCase();
+        if (ev === 'gift') {
+            const gk = res.data.giftName.toLowerCase();
+            if(giftMappings[gk]) trigger(giftMappings[gk], u, true); 
+        } else if (ev === 'chat') {
+            const msg = res.data.comment.toLowerCase().trim();
+            if(giftMappings[msg]) trigger(giftMappings[msg], u, false);
+        } else if (giftMappings[ev]) {
+            trigger(giftMappings[ev], u);
+        } else if (ev.includes('join') || ev.includes('member') || ev === 'follow') { 
+            const key = ev === 'follow' ? '__FOLLOW__' : '__JOIN__';
+            if(giftMappings[key]) trigger(giftMappings[key], u); 
+        }
+    };
+    socket.onclose = () => { setTimeout(connectTikFinity, 5000); };
+}
+
+// --- INTERFACE ---
+function togglePanel(id) { 
+    const p = document.getElementById(id);
+    p.style.display = (p.style.display === 'none' || p.style.display === '') ? 'block' : 'none'; 
+    if(id === 'panel-events-setup') fillSystemEvents(); 
+}
+
+function fillSystemEvents() {
+    const sel = document.getElementById('sel-gift-action');
+    if (sel) sel.innerHTML = actionOpts.map(o => `<option value="${o.v}">${o.t}</option>`).join('');
+    renderActiveList();
+}
+
+function addEntry() { 
+    const input = document.getElementById('gift-input');
+    const sel = document.getElementById('sel-gift-action');
+    const val = input.value.trim().toLowerCase();
+    const acao = sel.value;
+    if(val && acao) { 
+        giftMappings[val] = acao;
+        localStorage.setItem('f1_tik_map', JSON.stringify(giftMappings)); 
+        input.value = ""; renderActiveList(); 
+    } 
+}
+
+function renderActiveList() { 
+    const container = document.getElementById('active-list'); if(!container) return;
+    container.innerHTML = Object.entries(giftMappings)
+        .filter(([k]) => !k.startsWith('__'))
+        .map(([k, v]) => {
+            const acaoLegivel = actionOpts.find(o => o.v === v)?.t || v;
+            return `<div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; margin-top:4px; padding:4px; background:rgba(255,255,255,0.1); border-radius:4px;">
+                <span>${k.toUpperCase()} ➔ ${acaoLegivel}</span>
+                <b onclick="delete giftMappings['${k}']; localStorage.setItem('f1_tik_map', JSON.stringify(giftMappings)); renderActiveList();" style="color:red; cursor:pointer; padding:0 5px;">X</b>
+            </div>`;
+        }).join(''); 
+}
+
+function streamerSpawn() { const n = document.getElementById('streamer-name-field').value || "STREAMER"; const c = document.getElementById('streamer-car-select').value; drivers.push({name:n, carModel:c}); buildGrid(); }
+
+function acaoStreamer(tipo, index) { 
+    const piloto = drivers[index]; 
+    if (piloto && running) {
+        trigger(tipo, piloto.name); 
+    }
+}
+
+function atualizarNomesNoPainel() { 
+    const p1 = document.getElementById('p1-label'); const p2 = document.getElementById('p2-label'); 
+    if(p1) p1.textContent = drivers[0] ? "P1: " + drivers[0].name.substring(0, 10) : "P1: Vazio"; 
+    if(p2) p2.textContent = drivers[1] ? "P2: " + drivers[1].name.substring(0, 10) : "P2: Vazio"; 
+}
+
+function updateRankingUI() { const list = document.getElementById("ranking-list"); if(!list) return; const top = Object.entries(wins).sort((a,b)=>b[1]-a[1]).slice(0,5); list.innerHTML = top.map(([n,c],i)=>`<li class="rank-item"><span class="rank-pos">${i+1}º</span><span class="rank-name">${n}</span><span class="rank-wins">${c}W</span></li>`).join(''); }
+
+function unlockAudio() { if(!audioUnlocked){ const s1 = document.getElementById("som-contagem"), s2 = document.getElementById("som-corrida"); s1.play().then(() => s1.pause()); s2.play().then(() => s2.pause()); audioUnlocked = true; } }
+
+function makeDraggable(el) { 
+    let p1 = 0, p2 = 0, p3 = 0, p4 = 0; 
+    el.onmousedown = (e) => { if (['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName)) return; p3 = e.clientX; p4 = e.clientY; document.onmouseup = () => { document.onmouseup = null; document.onmousemove = null; }; document.onmousemove = (e) => { p1 = p3 - e.clientX; p2 = p4 - e.clientY; p3 = e.clientX; p4 = e.clientY; el.style.top = (el.offsetTop - p2) + "px"; el.style.left = (el.offsetLeft - p1) + "px"; el.style.bottom = "auto"; el.style.transform = "none"; }; }; 
+}
+
+window.onload = () => { 
+    document.getElementById('bg-theme').style.backgroundImage = `url('assets/Theme${currentTheme}.png')`; 
+    buildGrid(); connectTikFinity(); 
+    if(document.getElementById('panel-streamer')) makeDraggable(document.getElementById('panel-streamer')); 
+};
+</script>
+</body>
+</html>
